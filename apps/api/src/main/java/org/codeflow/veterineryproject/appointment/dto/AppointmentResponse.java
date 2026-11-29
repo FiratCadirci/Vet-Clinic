@@ -31,6 +31,8 @@ public record AppointmentResponse(
         @JsonSerialize(using = AppointmentDateTimeSerializer.class)
         OffsetDateTime createdAt,
         @JsonSerialize(using = AppointmentDateTimeSerializer.class)
-        OffsetDateTime updatedAt
+        OffsetDateTime updatedAt,
+        UUID serviceId,
+        String serviceName
 ) {
 }
