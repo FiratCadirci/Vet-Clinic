@@ -16,6 +16,8 @@ public record CreateAppointmentRequest(
         @NotNull OffsetDateTime endsAt,
         @Size(max = 2000) String reason,
         @Size(max = 2000) String internalNotes,
-        @Pattern(regexp = "STAFF|PHONE|WEB|MOBILE|WHATSAPP|OTHER") String bookingChannel
+        @Pattern(regexp = "STAFF|PHONE|WEB|MOBILE|WHATSAPP|OTHER") String bookingChannel,
+        /** Opsiyonel (geriye uyumlu): randevunun hizmeti; aynı organizasyonun aktif hizmeti olmalıdır. */
+        UUID serviceId
 ) {
 }

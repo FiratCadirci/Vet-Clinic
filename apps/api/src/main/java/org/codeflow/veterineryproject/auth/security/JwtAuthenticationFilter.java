@@ -149,6 +149,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/api/auth/accept-invite")
                 // Platform uçları ayrı zincirde PlatformAuthenticationFilter ile doğrulanır (bkz. PlatformSecurityConfig).
                 || path.startsWith("/api/platform/")
+                // Hayvan sahibi portalı ayrı token türüyle (OWNER_ACCESS) OwnerAuthenticationFilter'da doğrulanır.
+                || path.startsWith(OwnerAuthenticationFilter.PATH_PREFIX)
                 || path.startsWith("/v3/api-docs")
                 || path.startsWith("/swagger-ui")
                 || path.equals("/swagger-ui.html")

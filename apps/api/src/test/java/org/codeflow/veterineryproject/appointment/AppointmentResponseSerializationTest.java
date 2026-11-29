@@ -19,7 +19,7 @@ class AppointmentResponseSerializationTest {
                 UUID.randomUUID(), "A-000123", UUID.randomUUID(), UUID.randomUUID(), "Ayşe Yılmaz",
                 UUID.randomUUID(), "Pamuk", "P-000123", null, null, "EXAM", "BOOKED",
                 appointmentTime, appointmentTime.plusMinutes(30), null, null, "STAFF",
-                null, null, appointmentTime, appointmentTime);
+                null, null, appointmentTime, appointmentTime, null, null);
 
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
         JsonNode json = mapper.readTree(mapper.writeValueAsString(response));

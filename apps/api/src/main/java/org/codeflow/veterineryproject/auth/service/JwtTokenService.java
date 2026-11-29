@@ -75,6 +75,44 @@ public class JwtTokenService {
                 .compact();
     }
 
+    /**
+     * Hayvan sahibi (mobil portal) erişim token'ı. Organizasyondan bağımsızdır: sub = sahip hesabı; bağlı organizasyonlar
+     * her istekte veritabanından çözülür. Ayrı tür (OWNER_ACCESS) olduğu için personel/platform uçlarında geçersizdir.
+     */
+    public String createOwnerAccessToken(UUID ownerAccountId, String email) {
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .setId(UUID.randomUUID().toString())
+                .setSubject(ownerAccountId.toString())
+                .setIssuedAt(Date.from(now))
+                .setExpiration(Date.from(now.plusSeconds(accessTokenTtlSeconds)))
+                .claim("email", email)
+                .claim("typ", "OWNER_ACCESS")
+                .signWith(secretKey)
+                .compact();
+    }
+
+    public OwnerTokenPayload parseOwnerToken(String rawToken) {
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(rawToken)
+                    .getPayload();
+            if (!"OWNER_ACCESS".equals(String.valueOf(claims.get("typ")))) {
+                throw new BadCredentialsException(INVALID_TOKEN_MESSAGE);
+            }
+            String jti = claims.getId();
+            if (jti != null && revokedAccessTokens.containsKey(jti)) {
+                throw new BadCredentialsException(INVALID_TOKEN_MESSAGE);
+            }
+            Instant expiresAt = claims.getExpiration() == null ? null : claims.getExpiration().toInstant();
+            return new OwnerTokenPayload(UUID.fromString(claims.getSubject()), String.valueOf(claims.get("email")), jti, expiresAt);
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new BadCredentialsException(INVALID_TOKEN_MESSAGE);
+        }
+    }
+
     public AccessTokenPayload parseAccessToken(String rawToken) {
         try {
             Claims claims = Jwts.parser()
@@ -190,5 +228,8 @@ public class JwtTokenService {
     }
 
     public record PlatformTokenPayload(UUID adminId, String email) {
+    }
+
+    public record OwnerTokenPayload(UUID ownerAccountId, String email, String jti, Instant expiresAt) {
     }
 }

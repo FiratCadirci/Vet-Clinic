@@ -19,6 +19,7 @@ HTTP → Controller (@PreAuthorize) → Service (@Transactional) → Repository 
 | `appointment` | Randevu ve randevuya bağlı klinik özet |
 | `encounter` | Muayene akışı, tedavi kalemleri, ek notlar (addenda), dosya ekleri |
 | `vaccine` | Aşı protokolleri, aşı kayıtları, yaklaşan/geciken aşılar |
+| `portal` | Hayvan sahibi mobil API'si (`/api/portal/**`): global sahip hesabı (`OWNER_ACCESS` token), e-posta + telefonla kart bağlama, sahibin bağlı olduğu her organizasyonda sahip RLS politikalarıyla okuma/talep |
 | `product`, `billing`, `inventory`, `commission`, ... | Şemada tanımlı; kısmen/ilerleyen aşamada |
 | `common` | Tenant bağlamı, transaction yöneticisi, hata yönetimi, tarih, sıra numarası, depolama, olaylar, audit |
 

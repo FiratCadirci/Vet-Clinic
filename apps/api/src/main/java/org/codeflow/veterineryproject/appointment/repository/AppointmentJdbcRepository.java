@@ -34,12 +34,13 @@ public class AppointmentJdbcRepository {
             select a.id, a.appointment_no, a.clinic_id, a.client_id, c.display_name as client_name,
                    a.animal_id, an.name as animal_name, an.patient_no, a.veterinarian_id, sm.full_name as vet_name,
                    a.appointment_type, a.status, a.starts_at, a.ends_at, a.reason, a.internal_notes, a.booking_channel,
-                   a.cancelled_at, a.cancellation_reason, a.created_at, a.updated_at
+                   a.cancelled_at, a.cancellation_reason, a.created_at, a.updated_at, a.service_id, sc.name as service_name
             from vet.appointments a
             join vet.clients c on c.organization_id = a.organization_id and c.id = a.client_id
             join vet.animals an on an.organization_id = a.organization_id and an.id = a.animal_id
             left join vet.veterinarians v on v.organization_id = a.organization_id and v.id = a.veterinarian_id
             left join vet.staff_members sm on sm.organization_id = v.organization_id and sm.id = v.staff_member_id
+            left join vet.service_catalog sc on sc.organization_id = a.organization_id and sc.id = a.service_id
             """;
 
     private static final RowMapper<AppointmentResponse> MAPPER = (rs, i) -> new AppointmentResponse(
@@ -50,7 +51,8 @@ public class AppointmentJdbcRepository {
             rs.getObject("starts_at", OffsetDateTime.class), rs.getObject("ends_at", OffsetDateTime.class),
             rs.getString("reason"), rs.getString("internal_notes"), rs.getString("booking_channel"),
             rs.getObject("cancelled_at", OffsetDateTime.class), rs.getString("cancellation_reason"),
-            rs.getObject("created_at", OffsetDateTime.class), rs.getObject("updated_at", OffsetDateTime.class));
+            rs.getObject("created_at", OffsetDateTime.class), rs.getObject("updated_at", OffsetDateTime.class),
+            rs.getObject("service_id", UUID.class), rs.getString("service_name"));
 
     private final JdbcTemplate jdbc;
 
@@ -77,15 +79,44 @@ public class AppointmentJdbcRepository {
         return jdbc.query(SELECT + " where a.id = ?", MAPPER, id).stream().findFirst();
     }
 
+    /** Yeni randevu satırı; personel randevusu BOOKED, sahip talebi REQUESTED durumuyla yazılır. */
     public void insert(UUID id, UUID organizationId, UUID clinicId, UUID clientId, UUID animalId, UUID veterinarianId,
-                       String appointmentNo, String type, OffsetDateTime startsAt, OffsetDateTime endsAt, String reason,
-                       String notes, String channel, UUID createdBy) {
+                       String appointmentNo, String type, String status, OffsetDateTime startsAt, OffsetDateTime endsAt,
+                       String reason, String notes, String channel, UUID serviceId, UUID createdBy) {
         jdbc.update("""
                 insert into vet.appointments (id, organization_id, clinic_id, client_id, animal_id, veterinarian_id,
-                    appointment_no, appointment_type, status, starts_at, ends_at, reason, internal_notes, booking_channel, created_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, 'BOOKED', ?, ?, ?, ?, ?, ?)
-                """, id, organizationId, clinicId, clientId, animalId, veterinarianId, appointmentNo, type, startsAt,
-                endsAt, reason, notes, channel, createdBy);
+                    appointment_no, appointment_type, status, starts_at, ends_at, reason, internal_notes, booking_channel,
+                    service_id, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, organizationId, clinicId, clientId, animalId, veterinarianId, appointmentNo, type, status, startsAt,
+                endsAt, reason, notes, channel, serviceId, createdBy);
+    }
+
+    /** Aktif ve süresi tanımlı hizmetin süresi (dakika); aksi halde boş. */
+    public Optional<Integer> activeServiceMinutes(UUID serviceId) {
+        return jdbc.query("select duration_minutes from vet.service_catalog where id = ? and is_active and duration_minutes is not null",
+                (rs, i) -> rs.getInt("duration_minutes"), serviceId).stream().findFirst();
+    }
+
+    public boolean serviceActive(UUID serviceId) {
+        return !jdbc.queryForList("select 1 from vet.service_catalog where id = ? and is_active", serviceId).isEmpty();
+    }
+
+    /**
+     * Aynı hekime eşzamanlı sahip talepleri sırayla işlensin diye işlem sonuna kadar tutulan kilit. EXCLUDE kısıtı
+     * REQUESTED durumunu kapsamadığından talep çakışması (FG-E3) bu kilit + uygun saat kontrolüyle önlenir.
+     */
+    public void lockVeterinarianSchedule(UUID organizationId, UUID veterinarianId) {
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", organizationId + ":" + veterinarianId);
+    }
+
+    /** Randevu oturumdaki sahibin kendi müşteri kartına mı ait (RLS'e ek, açık sahiplik kontrolü). */
+    public boolean belongsToCurrentUserClient(UUID appointmentId) {
+        return !jdbc.queryForList("""
+                select 1 from vet.appointments a
+                join vet.clients c on c.organization_id = a.organization_id and c.id = a.client_id
+                where a.id = ? and c.app_user_id = nullif(current_setting('app.user_id', true), '')::uuid
+                """, appointmentId).isEmpty();
     }
 
     public void reschedule(UUID id, OffsetDateTime startsAt, OffsetDateTime endsAt, UUID veterinarianId) {

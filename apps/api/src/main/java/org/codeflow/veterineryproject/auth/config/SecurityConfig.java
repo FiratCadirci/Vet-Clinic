@@ -1,6 +1,7 @@
 package org.codeflow.veterineryproject.auth.config;
 
 import org.codeflow.veterineryproject.auth.security.JwtAuthenticationFilter;
+import org.codeflow.veterineryproject.auth.security.OwnerAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.config.Customizer;
@@ -23,7 +24,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter,
+                                                   OwnerAuthenticationFilter ownerAuthenticationFilter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -41,6 +43,9 @@ public class SecurityConfig {
                                 "/api/auth/invitations/preview",
                                 "/api/auth/accept-invite",
                                 "/api/platform/auth/**",
+                                "/api/portal/auth/register",
+                                "/api/portal/auth/login",
+                                "/api/portal/auth/refresh",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -48,6 +53,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(ownerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

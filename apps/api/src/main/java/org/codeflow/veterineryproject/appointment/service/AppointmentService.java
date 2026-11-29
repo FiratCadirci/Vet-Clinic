@@ -112,24 +112,38 @@ public class AppointmentService {
             throw new BusinessRuleException("Randevu için şube (X-Clinic-Id) gereklidir.");
         }
         validateRange(request.startsAt(), request.endsAt());
-        if (!repository.animalExists(request.animalId())) {
-            throw new EntityNotFoundException("Hasta bulunamadı.");
-        }
-        if (repository.animalDeceased(request.animalId())) {
-            throw new ConflictException("Vefat etmiş hasta için randevu oluşturulamaz.", "PATIENT_DECEASED", Map.of());
-        }
+        requireBookableAnimal(request.animalId());
         UUID clientId = resolveClient(request);
         if (request.veterinarianId() != null && !repository.veterinarianActive(request.veterinarianId())) {
             throw new BusinessRuleException("Veteriner hekim bulunamadı veya pasif.");
         }
+        if (request.serviceId() != null && !repository.serviceActive(request.serviceId())) {
+            throw new BusinessRuleException("Hizmet bulunamadı veya pasif.");
+        }
         UUID id = UUID.randomUUID();
-        String number = "A-%06d".formatted(sequences.next(ctx.organizationId(), "APPOINTMENT"));
+        String number = nextNumber(ctx.organizationId());
         repository.insert(id, ctx.organizationId(), ctx.clinicId(), clientId, request.animalId(), request.veterinarianId(),
-                number, request.appointmentType() == null ? "EXAM" : request.appointmentType(), request.startsAt(),
-                request.endsAt(), blankToNull(request.reason()), blankToNull(request.internalNotes()),
-                request.bookingChannel() == null ? "STAFF" : request.bookingChannel(), ctx.userId());
+                number, request.appointmentType() == null ? "EXAM" : request.appointmentType(),
+                AppointmentStatus.BOOKED.name(), request.startsAt(), request.endsAt(), blankToNull(request.reason()),
+                blankToNull(request.internalNotes()), request.bookingChannel() == null ? "STAFF" : request.bookingChannel(),
+                request.serviceId(), ctx.userId());
         audit.record("APPOINTMENT_CREATE", "APPOINTMENT", id, ctx.clinicId());
         return get(id);
+    }
+
+    /** Randevu verilebilir hasta: görünür olmalı (404) ve vefat etmemiş olmalı (409 PATIENT_DECEASED). */
+    public void requireBookableAnimal(UUID animalId) {
+        if (!repository.animalExists(animalId)) {
+            throw new EntityNotFoundException("Hasta bulunamadı.");
+        }
+        if (repository.animalDeceased(animalId)) {
+            throw new ConflictException("Vefat etmiş hasta için randevu oluşturulamaz.", "PATIENT_DECEASED", Map.of());
+        }
+    }
+
+    /** Organizasyon genelinde artan randevu numarası (A-000001). */
+    public String nextNumber(UUID organizationId) {
+        return "A-%06d".formatted(sequences.next(organizationId, "APPOINTMENT"));
     }
 
     @Transactional
