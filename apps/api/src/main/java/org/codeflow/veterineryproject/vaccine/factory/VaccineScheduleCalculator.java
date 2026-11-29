@@ -142,6 +142,8 @@ public final class VaccineScheduleCalculator {
     }
 
     private static boolean sameName(String a, String b) {
-        return a != null && b != null && a.trim().toLowerCase(Locale.ROOT).equals(b.trim().toLowerCase(Locale.ROOT));
+        // Aşı adları Türkçe karşılaştırılır: Locale.ROOT "İ"yi "i̇" yapar ve "İç parazit" ile "iç parazit" eşleşmezdi.
+        Locale tr = Locale.forLanguageTag("tr");
+        return a != null && b != null && a.trim().toLowerCase(tr).equals(b.trim().toLowerCase(tr));
     }
 }

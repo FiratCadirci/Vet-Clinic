@@ -1,13 +1,12 @@
 package org.codeflow.veterineryproject.portal.service;
 
-import org.codeflow.veterineryproject.common.time.ApiDateTime;
 import org.codeflow.veterineryproject.portal.dto.PortalBranchResponse;
 import org.codeflow.veterineryproject.portal.dto.PortalPetDetailResponse;
 import org.codeflow.veterineryproject.portal.dto.PortalPetResponse;
 import org.codeflow.veterineryproject.portal.dto.PortalVaccinationResponse;
 import org.codeflow.veterineryproject.portal.dto.PortalVaccineSchedule;
 import org.codeflow.veterineryproject.portal.dto.PortalVisitResponse;
-import org.codeflow.veterineryproject.portal.model.VaccineScheduleBuilder;
+import org.codeflow.veterineryproject.portal.model.PortalVaccineScheduleMapper;
 import org.codeflow.veterineryproject.portal.repository.PortalReadRepository;
 import org.codeflow.veterineryproject.portal.repository.PortalReadRepository.TreatmentRow;
 import org.codeflow.veterineryproject.vaccine.dto.VaccineRecordResponse;
@@ -17,7 +16,6 @@ import org.codeflow.veterineryproject.vaccine.service.VaccineProtocolService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,7 +23,7 @@ import java.util.stream.Collectors;
 
 /**
  * Hayvanlarım ve hayvan profili (FG-H1, FG-H3). Aşı kayıtları ve tür şablonu aşı modülünün servislerinden
- * sahibin RLS bağlamında okunur; takvim {@link VaccineScheduleBuilder} ile kurulur. Listedeki "sonraki aşı"
+ * sahibin RLS bağlamında okunur; takvim personel tarafıyla aynı hesaptan ({@code VaccineProtocolService.scheduleFor}) gelir. Listedeki "sonraki aşı"
  * profildeki takvimle aynı hesaptan gelir.
  */
 @Service
@@ -48,8 +46,7 @@ public class PortalPetService {
 
     public List<PortalPetResponse> pets(UUID ownerAccountId) {
         return organizations.readAll(ownerAccountId, link -> repository.pets(link.appUserId()).stream()
-                .map(pet -> pet.withNextVaccineAt(VaccineScheduleBuilder
-                        .nextDueDate(schedule(template(pet.id()), records(pet.id()))).orElse(null)))
+                .map(pet -> pet.withNextVaccineAt(PortalVaccineScheduleMapper.nextDueDate(schedule(pet.id())).orElse(null)))
                 .toList());
     }
 
@@ -62,7 +59,7 @@ public class PortalPetService {
     private PortalPetDetailResponse detail(PortalPetResponse pet) {
         VaccineScheduleTemplate template = template(pet.id());
         List<VaccineRecordResponse> records = records(pet.id());
-        PortalVaccineSchedule schedule = schedule(template, records);
+        PortalVaccineSchedule schedule = schedule(pet.id());
         Map<UUID, String> clinicNames = repository.branches().stream()
                 .collect(Collectors.toMap(PortalBranchResponse::id, PortalBranchResponse::name));
         Map<UUID, Integer> doseNumbers = template.entries().stream()
@@ -74,7 +71,7 @@ public class PortalPetService {
                         r.nextDueAt(), clinicNames.get(r.clinicId())))
                 .toList();
         return new PortalPetDetailResponse(
-                pet.withNextVaccineAt(VaccineScheduleBuilder.nextDueDate(schedule).orElse(null)),
+                pet.withNextVaccineAt(PortalVaccineScheduleMapper.nextDueDate(schedule).orElse(null)),
                 visits(pet.id()), history, schedule);
     }
 
@@ -102,7 +99,8 @@ public class PortalPetService {
         return vaccinations.listByAnimal(animalId, PageRequest.of(0, MAX_VACCINATIONS)).content();
     }
 
-    private static PortalVaccineSchedule schedule(VaccineScheduleTemplate template, List<VaccineRecordResponse> records) {
-        return new VaccineScheduleBuilder(template, records, LocalDate.now(ApiDateTime.ZONE)).build();
+    /** Takvim personel ekranıyla aynı hesaptan gelir (VaccineScheduleCalculator); portal yalnız biçimi çevirir. */
+    private PortalVaccineSchedule schedule(UUID animalId) {
+        return PortalVaccineScheduleMapper.from(protocols.scheduleFor(animalId));
     }
 }
