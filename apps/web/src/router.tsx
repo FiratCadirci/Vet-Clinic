@@ -20,6 +20,7 @@ const SaleDetailPage = lazy(() => import('./pages/sales/SaleDetailPage').then((m
 const SalesPage = lazy(() => import('./pages/sales/SalesPage').then((m) => ({ default: m.SalesPage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const StaffPage = lazy(() => import('./pages/staff/StaffPage').then((m) => ({ default: m.StaffPage })));
+const SubscriptionPage = lazy(() => import('./pages/subscription/SubscriptionPage').then((m) => ({ default: m.SubscriptionPage })));
 
 const page = (node: ReactNode) => (
   <Suspense
@@ -55,7 +56,7 @@ export const router = createBrowserRouter([
       { path: '/reports', element: page(<ReportsPage />) },
       { path: '/staff', element: page(<StaffPage />) },
       { path: '/settings', element: page(<SettingsPage />) },
-      { path: '/subscription', element: <Placeholder title="Abonelik" /> },
+      { path: '/subscription', element: page(<SubscriptionPage />) },
       { path: '/audit', element: page(<AuditPage />) },
     ],
   },
