@@ -15,6 +15,10 @@ const InventoryPage = lazy(() => import('./pages/inventory/InventoryPage').then(
 const OwnerDetailPage = lazy(() => import('./pages/patients/OwnerDetailPage').then((m) => ({ default: m.OwnerDetailPage })));
 const PatientDetailPage = lazy(() => import('./pages/patients/PatientDetailPage').then((m) => ({ default: m.PatientDetailPage })));
 const PatientsPage = lazy(() => import('./pages/patients/PatientsPage').then((m) => ({ default: m.PatientsPage })));
+const CommissionRulesPage = lazy(() => import('./pages/platform/CommissionRulesPage').then((m) => ({ default: m.CommissionRulesPage })));
+const PlansPage = lazy(() => import('./pages/platform/PlansPage').then((m) => ({ default: m.PlansPage })));
+const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage').then((m) => ({ default: m.PlatformDashboardPage })));
+const TenantsPage = lazy(() => import('./pages/platform/TenantsPage').then((m) => ({ default: m.TenantsPage })));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const SaleDetailPage = lazy(() => import('./pages/sales/SaleDetailPage').then((m) => ({ default: m.SaleDetailPage })));
 const SalesPage = lazy(() => import('./pages/sales/SalesPage').then((m) => ({ default: m.SalesPage })));
@@ -63,10 +67,10 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout area="platform" />,
     children: [
-      { path: '/platform', element: <Placeholder title="Gelir ve komisyon" /> },
-      { path: '/platform/tenants', element: <Placeholder title="Klinikler" /> },
-      { path: '/platform/plans', element: <Placeholder title="Paketler" /> },
-      { path: '/platform/commission-rules', element: <Placeholder title="Komisyon kuralları" /> },
+      { path: '/platform', element: page(<PlatformDashboardPage />) },
+      { path: '/platform/tenants', element: page(<TenantsPage />) },
+      { path: '/platform/plans', element: page(<PlansPage />) },
+      { path: '/platform/commission-rules', element: page(<CommissionRulesPage />) },
     ],
   },
 ]);
