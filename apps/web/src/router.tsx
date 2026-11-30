@@ -3,7 +3,6 @@ import { Center, Loader } from '@mantine/core';
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from './layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
-import { Placeholder } from './pages/Placeholder';
 
 /** Sayfalar ihtiyaç anında yüklenir (ilk açılış daha hızlı). */
 const AppointmentsPage = lazy(() => import('./pages/appointments/AppointmentsPage').then((m) => ({ default: m.AppointmentsPage })));
@@ -27,6 +26,7 @@ const SalesPage = lazy(() => import('./pages/sales/SalesPage').then((m) => ({ de
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const StaffPage = lazy(() => import('./pages/staff/StaffPage').then((m) => ({ default: m.StaffPage })));
 const SubscriptionPage = lazy(() => import('./pages/subscription/SubscriptionPage').then((m) => ({ default: m.SubscriptionPage })));
+const VaccinesPage = lazy(() => import('./pages/vaccines/VaccinesPage').then((m) => ({ default: m.VaccinesPage })));
 
 const page = (node: ReactNode) => (
   <Suspense
@@ -55,7 +55,7 @@ export const router = createBrowserRouter([
       { path: '/owners/:id', element: page(<OwnerDetailPage />) },
       { path: '/examinations', element: page(<ExaminationsPage />) },
       { path: '/examinations/:id', element: page(<ExaminationDetailPage />) },
-      { path: '/vaccines', element: <Placeholder title="Aşılar" /> },
+      { path: '/vaccines', element: page(<VaccinesPage />) },
       { path: '/inventory', element: page(<InventoryPage />) },
       { path: '/sales', element: page(<SalesPage />) },
       { path: '/sales/:id', element: page(<SaleDetailPage />) },
