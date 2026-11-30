@@ -62,7 +62,9 @@ public class StaffManagementService {
             roles.roleCode(assignment.roleId()).ifPresent(code -> policy.checkGrant(caller, code, List.of(assignment.clinicId())));
         }
         planLimits.assertCanAddUser();
-        return users.create(request);
+        UserResponse created = users.create(request);
+        audit.record("USER_CREATE", "app_user", created.id(), TenantContext.require().clinicId());
+        return created;
     }
 
     @Transactional
@@ -71,7 +73,9 @@ public class StaffManagementService {
         List<Assignment> current = requireTarget(id);
         policy.checkManage(caller, StaffAccessService.holdsClinicAdmin(current), StaffAccessService.clinicIds(current));
         roles.roleCode(request.roleId()).ifPresent(code -> policy.checkGrant(caller, code, List.of(request.clinicId())));
-        return users.addClinicRole(id, request);
+        UserResponse updated = users.addClinicRole(id, request);
+        audit.record("USER_ROLE_ADD", "app_user", id, request.clinicId());
+        return updated;
     }
 
     @Transactional
@@ -90,7 +94,9 @@ public class StaffManagementService {
                 }
             }
         }
-        return users.endClinicRole(id, assignmentId);
+        UserResponse updated = users.endClinicRole(id, assignmentId);
+        audit.record("USER_ROLE_END", "app_user", id, assignment == null ? ctx.clinicId() : assignment.clinicId());
+        return updated;
     }
 
     @Transactional
@@ -105,7 +111,9 @@ public class StaffManagementService {
                 throw new ConflictException(LAST_CLINIC_ADMIN_MESSAGE, LAST_CLINIC_ADMIN, Map.of());
             }
         }
-        return users.deactivate(id);
+        UserResponse updated = users.deactivate(id);
+        audit.record("USER_DEACTIVATE", "app_user", id, ctx.clinicId());
+        return updated;
     }
 
     @Transactional
@@ -117,7 +125,9 @@ public class StaffManagementService {
         if (!user.active()) {
             planLimits.assertCanAddUser();
         }
-        return users.activate(id);
+        UserResponse updated = users.activate(id);
+        audit.record("USER_ACTIVATE", "app_user", id, TenantContext.require().clinicId());
+        return updated;
     }
 
     /**

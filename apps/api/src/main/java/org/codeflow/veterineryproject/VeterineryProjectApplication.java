@@ -8,7 +8,7 @@ import java.util.TimeZone;
 @SpringBootApplication
 public class VeterineryProjectApplication {
 
-    /** Klinik saati: "bugün" ve gün sınırları sunucunun (Docker/CI'da UTC) değil İstanbul'un saatine göre hesaplanır. */
+    /** Klinik saati: "bugün" ve gün sınırları sunucunun (Docker'da UTC) değil İstanbul'un saatine göre hesaplanır. */
     public static final String CLINIC_TIME_ZONE = "Europe/Istanbul";
 
     public static void main(String[] args) {

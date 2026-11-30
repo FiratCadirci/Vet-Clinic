@@ -72,6 +72,15 @@ class StaffManagementIT extends OrgApiTestSupport {
         putJson(manager.token(), null, "/api/v1/users/" + ownVet.userId() + "/clinic-roles",
                 Map.of("roleId", role(admin, "veterinarian"), "clinicIds", List.of(admin.clinicId(), second))).andExpect(status().isForbidden());
         postJson(manager.token(), "/api/v1/users/" + ownVet.userId() + "/deactivate", Map.of()).andExpect(status().isOk());
+        postJson(manager.token(), "/api/v1/users/" + ownVet.userId() + "/activate", Map.of()).andExpect(status().isOk());
+
+        // FG-J4: personel değişiklikleri denetim izine yazılır (reddedilen istekler yazılmaz).
+        assertThat(OrgTestData.count(superUserDataSource(),
+                "SELECT count(*) FROM vet.audit_logs WHERE organization_id = ? AND entity_id = ? AND action IN ('USER_DEACTIVATE', 'USER_ACTIVATE')",
+                admin.organizationId(), ownVet.userId())).isEqualTo(2);
+        assertThat(OrgTestData.count(superUserDataSource(),
+                "SELECT count(*) FROM vet.audit_logs WHERE organization_id = ? AND entity_id = ? AND action LIKE 'USER_%'",
+                admin.organizationId(), otherVet.userId())).isZero();
     }
 
     @Test

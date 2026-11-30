@@ -1,0 +1,9 @@
+# HTTPS ters vekil: https://localhost:8443 → web (nginx) → /api → API
+# `tls internal`: Caddy yerel bir sertifika otoritesiyle sertifika üretir (geliştirme/demo).
+# Gerçek alan adında bu satır kaldırılır, Caddy Let's Encrypt sertifikasını kendisi alır.
+https://localhost {
+	tls internal
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:80
+}
