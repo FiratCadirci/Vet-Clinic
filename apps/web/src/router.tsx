@@ -11,6 +11,8 @@ const AuditPage = lazy(() => import('./pages/audit/AuditPage').then((m) => ({ de
 const AcceptInvitePage = lazy(() => import('./pages/auth/AcceptInvitePage').then((m) => ({ default: m.AcceptInvitePage })));
 const SignupPage = lazy(() => import('./pages/auth/SignupPage').then((m) => ({ default: m.SignupPage })));
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ExaminationDetailPage = lazy(() => import('./pages/examinations/ExaminationDetailPage').then((m) => ({ default: m.ExaminationDetailPage })));
+const ExaminationsPage = lazy(() => import('./pages/examinations/ExaminationsPage').then((m) => ({ default: m.ExaminationsPage })));
 const InventoryPage = lazy(() => import('./pages/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })));
 const OwnerDetailPage = lazy(() => import('./pages/patients/OwnerDetailPage').then((m) => ({ default: m.OwnerDetailPage })));
 const PatientDetailPage = lazy(() => import('./pages/patients/PatientDetailPage').then((m) => ({ default: m.PatientDetailPage })));
@@ -51,8 +53,8 @@ export const router = createBrowserRouter([
       { path: '/patients', element: page(<PatientsPage />) },
       { path: '/patients/:id', element: page(<PatientDetailPage />) },
       { path: '/owners/:id', element: page(<OwnerDetailPage />) },
-      { path: '/examinations', element: <Placeholder title="Muayeneler" /> },
-      { path: '/examinations/:id', element: <Placeholder title="Muayene" /> },
+      { path: '/examinations', element: page(<ExaminationsPage />) },
+      { path: '/examinations/:id', element: page(<ExaminationDetailPage />) },
       { path: '/vaccines', element: <Placeholder title="Aşılar" /> },
       { path: '/inventory', element: page(<InventoryPage />) },
       { path: '/sales', element: page(<SalesPage />) },
