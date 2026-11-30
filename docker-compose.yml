@@ -1,4 +1,5 @@
-# Geliştirme:  docker compose up -d   → PostgreSQL + Mailpit (e-posta test sunucusu)
+# Geliştirme:  docker compose up -d            → yalnızca PostgreSQL + Mailpit
+# Tam sistem:  docker compose --profile app up -d --build  → + API (3000) + web (8080) + HTTPS (8443)
 services:
   db:
     image: postgres:17
@@ -9,6 +10,8 @@ services:
     ports: ["5432:5432"]
     volumes:
       - dbdata:/var/lib/postgresql/data
+      # İlk kurulumda veterinery veritabanı ve RLS'e tabi vet_app rolü (mevcut kurulumda: npm run db:setup)
+      - ./apps/api/db/dev-setup.sql:/docker-entrypoint-initdb.d/10-veterinery.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vet -d vetclinic"]
       interval: 3s
@@ -18,5 +21,44 @@ services:
     image: axllent/mailpit
     ports: ["1025:1025", "8025:8025"]
 
+  api:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      # Uygulama RLS'e tabi vet_app rolüyle bağlanır; Flyway migration'ları yönetici kullanıcıyla uygular
+      DB_URL: jdbc:postgresql://db:5432/veterinery
+      DB_USERNAME: vet_app
+      DB_PASSWORD: change_me
+      FLYWAY_USER: vet
+      FLYWAY_PASSWORD: vet
+      JWT_SECRET: ${JWT_SECRET:-degistirin-en-az-32-karakter-gizli-anahtar}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      WEB_URL: http://localhost:8080
+      CORS_ALLOWED_ORIGINS: http://localhost:*,https://localhost:*
+    ports: ["3000:3000"]
+    volumes: [uploads:/app/storage]
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+
+  web:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+  # HTTPS (TLS sonlandırma). Tarayıcı ilk açılışta yerel sertifika uyarısı verebilir.
+  https:
+    profiles: [app]
+    image: caddy:2-alpine
+    ports: ["8443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [web]
+
 volumes:
   dbdata:
+  uploads:
+  caddydata:
