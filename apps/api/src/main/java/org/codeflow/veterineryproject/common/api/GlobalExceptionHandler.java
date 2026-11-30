@@ -10,11 +10,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.sql.SQLException;
@@ -140,6 +144,30 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleMissingHeader(MissingRequestHeaderException ex, HttpServletRequest request) {
         return response(HttpStatus.BAD_REQUEST, "MISSING_HEADER", ex.getHeaderName() + " başlığı zorunludur.", request,
                 Map.of("header", ex.getHeaderName()));
+    }
+
+    /** Yol/sorgu parametresi türüne çevrilemedi (ör. UUID yerine "abc"): istemci hatası, 500 değil. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", ex.getName() + " parametresinin değeri geçersiz.", request,
+                Map.of("parameter", ex.getName()));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParameter(MissingServletRequestParameterException ex, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", ex.getParameterName() + " parametresi zorunludur.", request,
+                Map.of("parameter", ex.getParameterName()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResource(NoResourceFoundException ex, HttpServletRequest request) {
+        return response(HttpStatus.NOT_FOUND, "NOT_FOUND", "İstenen adres bulunamadı.", request, Map.of());
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        return response(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Bu adres " + ex.getMethod() + " isteğini desteklemiyor.",
+                request, Map.of());
     }
 
     @ExceptionHandler(java.time.format.DateTimeParseException.class)

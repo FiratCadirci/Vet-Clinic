@@ -63,6 +63,21 @@ class ClientRegistrationIT extends ApiTestSupport {
     }
 
     @Test
+    void malformedParameters_unknownPathsAndWrongMethods_areClientErrorsNot500() throws Exception {
+        String token = token(ORG_A_CODE, EMAIL_MANAGER_A1);
+
+        getJson(token, CLINIC, "/api/v1/clients/not-a-uuid").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"))
+                .andExpect(jsonPath("$.details.parameter").value("id"));
+        getJson(token, CLINIC, "/api/v1/appointments?clinicId=abc").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER"));
+        getJson(token, CLINIC, "/api/v1/no-such-endpoint").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        delete(token, "/api/v1/clients").andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
+    }
+
+    @Test
     void create_invalidPhoneOrChannel_returns400() throws Exception {
         String token = token(ORG_A_CODE, EMAIL_MANAGER_A1);
 
